@@ -1,6 +1,6 @@
 {
   "name": "@kubohiroya/qrcode-structured-append",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "QR Code Structured Append (ISO/IEC 18004): split a message into up to 16 linked QR symbols, and join them back from any decoder's reads.",
   "author": {
     "name": "Hiroya Kubo",
