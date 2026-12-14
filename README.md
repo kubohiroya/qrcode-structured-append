@@ -28,6 +28,13 @@ for (const symbol of symbols) {
   them. More than 16 symbols is refused, as the standard allows no more.
 - Text is carried as UTF-8 bytes in byte mode, without ECI. A symbol boundary may fall inside a
   character; the bytes are joined before they become text again.
+- `message` may also be a `Uint8Array`, for binary data. An empty message throws `empty-message`.
+- `level` (`'L'`, `'M'`, `'Q'`, `'H'`, default `'M'`) sets the error correction of every symbol.
+- Each symbol also has `index`, `count`, `parity`, `bytes` (its share of the message), `version` and `size`
+  (modules along one side, without the quiet zone).
+- `toSvg(options)` and `toDataUri(options)` take `{ quietZone, dark, light }`: light modules around the symbol
+  (default 4, as the standard asks) and the dark and light colours (default `#000000` and `#ffffff`).
+- `MAX_SYMBOLS` (16) is exported. `parityOf(bytes)` returns the parity byte of a message, the XOR of all its bytes.
 
 ## Joining
 
@@ -47,6 +54,14 @@ if (assembler.isComplete()) use(assembler.text());
   `foreign` and left out, rather than failing the message.
 - A position filled twice with different content throws `conflicting-symbol`, and a joined message
   that does not match its parity throws `parity-mismatch`.
+- While reading, `assembler.received()` and `assembler.count()` give the symbols read so far and the symbols in the
+  message (0 before the first read), and `assembler.missing()` lists the 0-based positions still to read, for a
+  progress display. `add()` also returns `index`, `received` and `count`.
+- `assembler.bytes()` returns the joined message as bytes, for binary data; `assembler.text()` decodes it as UTF-8.
+  Both throw `incomplete` before every symbol has arrived. `assembler.clear()` starts over with a new message.
+- Failures are `StructuredAppendError`, whose `code` is one of `empty-message`, `invalid-option`, `too-many-symbols`,
+  `invalid-read`, `conflicting-symbol`, `incomplete` and `parity-mismatch`. `invalid-read` means a read whose
+  count is not 1 to 16, whose index is out of range, or whose parity is not a byte.
 
 The parity is eight bits. It groups symbols; it does not identify a message or prove it intact — two
 unrelated messages share a parity one time in 256. Carry your own identifier and hash inside the

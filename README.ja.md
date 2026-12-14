@@ -27,6 +27,13 @@ for (const symbol of symbols) {
   超えるものは拒否します。
 - 文字列はUTF-8のバイトとして、ECIなしのバイトモードで運びます。シンボルの境目が文字の途中に来ることがありますが、
   バイトを結合してから文字列に戻すので問題ありません。
+- `message`には`Uint8Array`も渡せます（バイナリデータ用）。空のメッセージは`empty-message`を投げます。
+- `level`（`'L'`、`'M'`、`'Q'`、`'H'`、既定`'M'`）は、全シンボルの誤り訂正レベルです。
+- 各シンボルには`index`、`count`、`parity`、`bytes`（そのシンボルが運ぶ分のバイト）、`version`、`size`
+  （余白を除いた1辺のモジュール数）もあります。
+- `toSvg(options)`と`toDataUri(options)`は`{ quietZone, dark, light }`を受け取ります。シンボルの周りの明るい
+  モジュール数（既定4。規格の指定どおり）と、暗・明の色（既定`#000000`と`#ffffff`）です。
+- `MAX_SYMBOLS`（16）をexportしています。`parityOf(bytes)`はメッセージのパリティ（全バイトのXOR）を返します。
 
 ## 結合する
 
@@ -46,6 +53,15 @@ if (assembler.isComplete()) use(assembler.text());
   メッセージを失敗にはせず、入れずにおきます。
 - 同じ位置に違う中身が来たときは`conflicting-symbol`を、結合したメッセージがパリティと合わないときは
   `parity-mismatch`を投げます。
+- 読み取り中は、`assembler.received()`で読めたシンボル数、`assembler.count()`でメッセージのシンボル総数（最初の
+  読み取り前は0）、`assembler.missing()`でまだ読めていない位置（0始まり）の一覧が得られ、進捗表示に使えます。
+  `add()`の戻り値にも`index`、`received`、`count`が入ります。
+- `assembler.bytes()`は結合したメッセージをバイト列で返します（バイナリデータ用）。`assembler.text()`はそれを
+  UTF-8の文字列にします。どちらも全シンボルが揃う前は`incomplete`を投げます。`assembler.clear()`で、次の
+  メッセージのために最初からやり直せます。
+- 失敗は`StructuredAppendError`で、`code`は`empty-message`、`invalid-option`、`too-many-symbols`、`invalid-read`、
+  `conflicting-symbol`、`incomplete`、`parity-mismatch`のいずれかです。`invalid-read`は、総数が1〜16でない、
+  位置が範囲外、パリティがバイトでない読み取りです。
 
 パリティは8ビットです。シンボルをまとめる目印であって、メッセージを識別したり、壊れていないことを保証したりは
 しません。無関係な2つのメッセージのパリティは256回に1回一致します。必要なら、メッセージの中に自前の識別子と
