@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { Encoder } from '@nuintun/qrcode';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   createStructuredAppend,
@@ -6,6 +7,7 @@ import {
   parityOf,
   StructuredAppendAssembler,
   StructuredAppendError,
+  type CreateOptions,
 } from '../src/index.js';
 import { read, render } from './zxing.js';
 
@@ -33,6 +35,26 @@ describe('creating a Structured Append message', () => {
 
     expect(createStructuredAppend(message, { maxVersion: 15 }).length).toBeGreaterThan(2);
     expect(createStructuredAppend(message, { maxVersion: 40 })).toHaveLength(1);
+  });
+
+  it('asks the encoder how much fits only once for each level and cap', () => {
+    const encode = vi.spyOn(Encoder.prototype, 'encode');
+    const encodingsFor = (message: string, options: CreateOptions) => {
+      encode.mockClear();
+      const symbols = createStructuredAppend(message, options);
+      return [symbols.length, encode.mock.calls.length];
+    };
+    try {
+      expect(encodingsFor('hello', { level: 'L', maxVersion: 7 })[1]).toBeGreaterThan(1);
+      expect(encodingsFor('hello', { level: 'L', maxVersion: 7 })).toEqual([1, 1]);
+      // Another level or cap has a limit of its own: version 7 holds 154 bytes at L and 122 at M, less the header.
+      const long = 'a'.repeat(140);
+      expect(encodingsFor(long, { level: 'L', maxVersion: 7 })).toEqual([1, 1]);
+      expect(encodingsFor(long, { level: 'M', maxVersion: 7 })[0]).toBe(2);
+      expect(encodingsFor(long, { level: 'L', maxVersion: 6 })[0]).toBe(2);
+    } finally {
+      encode.mockRestore();
+    }
   });
 
   it('refuses what it cannot carry', () => {
