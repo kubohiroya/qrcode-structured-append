@@ -90,8 +90,23 @@ export function createStructuredAppend(
   });
 }
 
-/** How many bytes one symbol carries at the cap, found by asking the encoder. */
+const capacities = new Map<string, number>();
+
+/**
+ * How many bytes one symbol carries at the cap. Finding it takes a dozen encodings at that version, many
+ * times the work of a short message itself, and it never changes, so each is found once.
+ */
 function capacity(level: ErrorCorrectionLevel, version: number): number {
+  const key = `${level}${version}`;
+  const known = capacities.get(key);
+  if (known !== undefined) return known;
+  const found = findCapacity(level, version);
+  capacities.set(key, found);
+  return found;
+}
+
+/** Found by asking the encoder. */
+function findCapacity(level: ErrorCorrectionLevel, version: number): number {
   const fits = (length: number) => {
     try {
       new Encoder({
